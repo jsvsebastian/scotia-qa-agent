@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scotia Tech - QA Agent</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <div class="app-container" id="appRoot">
+    <header class="app-header">
+      <div class="brand">
+        <img src="scotiabank_logo.jpeg" alt="Scotiabank" class="brand-logo">
+        <span class="brand-title">Scotia<span class="brand-accent">Tech</span></span>
+      </div>
+    </header>
+
+    <div class="ak-card">
+      <!-- TEMP: Jira diagnostics -->
+      <button id="btnDiag" onclick="runDiagnostics()" style="margin-bottom:12px">Run Jira Diagnostics</button>
+      <pre id="diagOut" style="white-space:pre-wrap;font-size:12px"></pre>
+
+      <!-- STEP 1 -->
+      <div id="step1">
+        <h2 class="ak-card__title">Structure Incident with AI</h2>
+        <p class="ak-card__subtitle">Describe the incident and the agent will automatically generate a structured ticket.</p>
+
+        <div class="ak-field">
+          <label>Delivery channels</label>
+          <div class="ch-toggles">
+            <button type="button" id="ch-jira" class="ch-toggle active" aria-pressed="true">Jira</button>
+            <button type="button" id="ch-email" class="ch-toggle active" aria-pressed="true">Email</button>
+            <button type="button" id="ch-excel" class="ch-toggle active" aria-pressed="true">Excel</button>
+          </div>
+        </div>
+
+        <div class="ak-field">
+          <label for="narrativa">Incident narrative <span class="required">*</span></label>
+          <textarea id="narrativa" class="ak-textarea" rows="5" placeholder="Describe the observed behavior, logs, stack trace..."></textarea>
+        </div>
+
+        <div class="ak-grid">
+          <div class="ak-field">
+            <label for="aplicacion">Application</label>
+            <select id="aplicacion" class="ak-select">
+              <option value="" disabled selected>Select...</option>
+            </select>
+          </div>
+          <div class="ak-field">
+            <label for="entorno">Environment</label>
+            <select id="entorno" class="ak-select">
+              <option value="" disabled selected>Select...</option>
+            </select>
+          </div>
+          <div class="ak-field">
+            <label for="release">Release</label>
+            <select id="release" class="ak-select">
+              <option value="" disabled selected>Select...</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnEstructurar" class="ak-button" onclick="triggerDeploymentOrchestration()">
+          <span class="ak-button__label">Next</span>
+          <span class="ak-spinner"></span>
+        </button>
+      </div>
+
+      <!-- STEP 2 (hidden until first Next click) -->
+      <div id="step2" class="hidden">
+        <hr class="ak-divider">
+
+        <div class="ak-grid ak-grid--2col">
+          <div class="ak-field">
+            <label for="requestEndpoint">Request endpoint</label>
+            <input id="requestEndpoint" type="text" class="ak-input" placeholder="e.g. POST /api/v1/transactions">
+          </div>
+          <div class="ak-field">
+            <label for="responseEndpoint">Response endpoint</label>
+            <input id="responseEndpoint" type="text" class="ak-input" placeholder="e.g. GET /api/v1/status">
+          </div>
+        </div>
+
+        <div class="ak-field">
+          <label for="supportTeam">Report to team</label>
+          <select id="supportTeam" class="ak-select">
+            <option value="" disabled selected>Select support team...</option>
+          </select>
+        </div>
+
+        <div class="ak-field ak-autocomplete">
+          <label for="assigneeSearch">Assign to</label>
+          <input id="assigneeSearch" type="text" class="ak-input" placeholder="Search user by name..." autocomplete="off">
+          <input id="assigneeAccountId" type="hidden">
+          <ul id="assigneeSuggestions" class="ak-autocomplete__list hidden"></ul>
+        </div>
+
+        <div class="ak-field">
+          <label>OnShore Issue Tracker details</label>
+        </div>
+        <div class="ak-grid ak-grid--2col">
+          <div class="ak-field">
+            <label for="knownIssue">Known issue in previous SG</label>
+            <select id="knownIssue" class="ak-select">
+              <option value="N" selected>N</option>
+              <option value="Y">Y</option>
+            </select>
+          </div>
+          <div class="ak-field">
+            <label for="tcsBlocked">TCS blocked</label>
+            <input id="tcsBlocked" type="number" class="ak-input" min="0" value="0">
+          </div>
+          <div class="ak-field">
+            <label for="impactSignoff">Impact release signoff</label>
+            <select id="impactSignoff" class="ak-select">
+              <option value="No" selected>No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="ak-field">
+            <label for="blockingSignoff">Blocking release signoff</label>
+            <select id="blockingSignoff" class="ak-select">
+              <option value="No" selected>No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <section id="previewContainer" class="hidden">
+          <div class="ak-tab-bar" role="tablist">
+            <button type="button" class="ak-tab active" role="tab" id="tab-jira" aria-selected="true" aria-controls="panel-jira" tabindex="0">Jira preview</button>
+            <button type="button" class="ak-tab" role="tab" id="tab-email" aria-selected="false" aria-controls="panel-email" tabindex="-1">Email preview</button>
+          </div>
+          <div class="ak-tab-panel" role="tabpanel" id="panel-jira" aria-labelledby="tab-jira">
+            <div id="resultado"></div>
+          </div>
+          <div class="ak-tab-panel hidden" role="tabpanel" id="panel-email" aria-labelledby="tab-email">
+            <div id="emailPreview"><p class="ak-coming-soon">Run the AI structuring first to preview the email.</p></div>
+          </div>
+        </section>
+
+        <div id="statusBanner" class="ak-status hidden">
+          <span class="ak-spinner ak-spinner--inline"></span>
+          <span id="statusText"></span>
+        </div>
+
+        <button id="btnCreateJira" class="ak-button ak-button--secondary" type="button" disabled>
+          <span class="ak-button__label">Create</span>
+        </button>
+        <p id="jiraNote" class="ak-note hidden"></p>
+        <div id="channelNotes"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

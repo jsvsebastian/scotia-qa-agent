@@ -1,0 +1,52 @@
+modules:
+  macro:
+    - key: scotiatechqaagent-macro
+      resource: main
+      resolver:
+        function: resolver-principal
+      title: Scotia Tech QA Agent
+  function:
+    - key: resolver-principal
+      handler: index.handler
+    - key: incident-consumer
+      handler: consumer.handler
+      timeoutSeconds: 600
+  consumer:
+    - key: incident-queue-consumer
+      queue: incident-queue
+      function: incident-consumer
+
+remotes:
+  - key: gemini-api
+    baseUrl: https://generativelanguage.googleapis.com
+
+resources:
+  - key: main
+    path: static/dashboard/dist
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - write:page:confluence
+  content:
+    styles:
+      - unsafe-inline
+    scripts:
+      - unsafe-inline
+  external:
+    fetch:
+      backend:
+        - remote: gemini-api
+        - https://login.microsoftonline.com
+        - https://graph.microsoft.com
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/16b12445-f73c-4f73-866f-a6b4a5c88fe3
